@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>英単語クイズ・マルチボールブロック崩し (自動セーブ機能付き)</title>
+    <title>中2英単語クイズ・マルチボールブロック崩し (自動セーブ機能付き)</title>
     <style>
         body {
             margin: 0;
@@ -24,7 +24,7 @@
             text-align: center;
             margin-top: 40px;
         }
-        #game-screen, #wordbook-screen, #highscore-screen {
+        #game-screen, #wordbook-screen, #highscore-screen, #unit-select-screen {
             display: none;
             position: relative;
         }
@@ -139,15 +139,15 @@
             font-weight: bold;
         }
 
-        .ranking-list, .admin-account-list {
-            max-height: 280px;
+        .ranking-list, .admin-account-list, .unit-select-list, .word-list {
+            max-height: 380px;
             overflow-y: auto;
             margin-bottom: 20px;
             text-align: left;
             border: 1px solid #444;
             background: #1a1a1a;
             border-radius: 8px;
-            padding: 4px;
+            padding: 10px;
         }
         .ranking-item, .admin-account-item {
             display: flex;
@@ -189,28 +189,104 @@
             font-size: 15px;
         }
 
-        .word-list {
-            max-height: 300px;
-            overflow-y: auto;
-            margin-bottom: 20px;
-            text-align: left;
+        .unit-checkbox-label {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            background: #222;
             border: 1px solid #444;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 15px;
+            color: #fff;
+        }
+        .unit-checkbox-label:hover {
+            background: #2a2a2a;
+        }
+        .unit-checkbox-label input {
+            margin-right: 10px;
+            transform: scale(1.2);
+            cursor: pointer;
+            accent-color: #00ffaa;
+        }
+        .unit-count {
+            margin-left: auto;
+            font-size: 12px;
+            color: #888;
+        }
+
+        .unit-bulk-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .unit-bulk-btn {
+            flex: 1;
+            padding: 6px 0;
+            font-size: 12px;
+            font-weight: bold;
+            background: #333;
+            color: #00ffaa;
+            border: 1px solid #00ffaa;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .unit-bulk-btn:hover {
+            background: #00ffaa;
+            color: #111;
+        }
+
+        /* アコーディオン要素用のスタイル */
+        .wordbook-accordion-details {
+            border: 1px solid #444;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            background: #222;
+            overflow: hidden;
+        }
+        .wordbook-accordion-summary {
+            color: #ffcc00;
+            font-size: 15px;
+            font-weight: bold;
+            padding: 10px 12px;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #2a2a2a;
+        }
+        .wordbook-accordion-summary::-webkit-details-marker {
+            display: none;
+        }
+        .wordbook-accordion-summary::after {
+            content: '▼';
+            font-size: 12px;
+            transition: transform 0.2s;
+            color: #888;
+        }
+        details[open] .wordbook-accordion-summary::after {
+            transform: rotate(180deg);
+            color: #ffcc00;
+        }
+        .wordbook-accordion-content {
+            padding: 5px 8px;
             background: #1a1a1a;
-            border-radius: 8px;
-            padding: 10px;
         }
         .word-item {
             display: flex;
             justify-content: space-between;
-            padding: 8px 12px;
+            gap: 8px;
+            padding: 6px 8px;
             border-bottom: 1px solid #333;
-            font-size: 15px;
+            font-size: 14px;
         }
         .word-item:last-child {
             border-bottom: none;
         }
         .word-q { color: #ffff33; font-weight: bold; }
-        .word-a { color: #00ffaa; font-family: monospace; }
+        .word-a { color: #00ffaa; font-family: monospace; text-align: right; }
 
         #ui-container {
             position: relative;
@@ -407,6 +483,14 @@
         .menu-btn:hover {
             transform: translateY(-2px);
         }
+        .menu-btn:disabled {
+            background: #444;
+            color: #888;
+            border: 1px solid #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
         .btn-start {
             background: linear-gradient(135deg, #00ffaa, #00b377);
             color: #111;
@@ -540,13 +624,28 @@
         <div class="player-display-box">
             <div class="player-display">PLAYER: <span id="current-player-id">----</span></div>
         </div>
-        <div class="menu-subtitle">MULTIBALL & QUIZ</div>
+        <div class="menu-subtitle">中2英単語 & ブロック崩し</div>
 
         <button class="menu-btn btn-start" id="start-game-btn">ゲームスタート</button>
         <button class="menu-btn btn-wordbook" id="open-wordbook-btn">単語帳を見る</button>
         <button class="menu-btn btn-highscore" id="open-highscore-btn">ランキングを見る</button>
         <button class="menu-btn btn-admin" id="admin-delete-btn">管理画面 (アカウント管理)</button>
         <button class="menu-btn btn-change-name-bottom" id="change-name-btn">名前を変更する</button>
+    </div>
+</div>
+
+<!-- 単元・パート選択画面 -->
+<div id="unit-select-screen">
+    <div class="sub-screen-container wordbook-border">
+        <div class="wordbook-title" style="font-size:18px;">出題する単元・パートを選択</div>
+        <div style="font-size:12px; color:#ff9999; margin-bottom:10px; text-align:left;" id="unit-select-warning">※1つ以上選択してください</div>
+        <div class="unit-bulk-group">
+            <button class="unit-bulk-btn" id="select-all-units-btn">すべて選択</button>
+            <button class="unit-bulk-btn" id="clear-all-units-btn">すべて解除</button>
+        </div>
+        <div class="unit-select-list" id="unit-checkbox-container"></div>
+        <button class="menu-btn btn-start" id="confirm-units-btn" style="margin-bottom:8px;">決定して難易度選択へ</button>
+        <button class="menu-btn btn-back" id="close-unit-select-btn">メニューに戻る</button>
     </div>
 </div>
 
@@ -560,7 +659,7 @@
 
 <div id="wordbook-screen">
     <div class="sub-screen-container wordbook-border">
-        <div class="wordbook-title">収録英単語一覧</div>
+        <div class="wordbook-title">中2英単語帳</div>
         <div class="word-list" id="word-list-container"></div>
         <button class="menu-btn btn-back" id="close-wordbook-btn">メニューに戻る</button>
     </div>
@@ -651,11 +750,792 @@ let playerName = "";
 let selectedDifficulty = "normal"; 
 let viewRankingDifficulty = "normal"; 
 
+/*
+ * 中2英単語データ（資料の「単元 / パート」ごと）
+ * 形式: [ "単元/パート名", [ [日本語, 英語, (任意)追加の正解候補の配列], ... ] ]
+ */
+const wordData = [
+    ["U0", [
+        ["同じ、同一の", "same"],
+        ["経験、体験", "experience"],
+        ["実は、本当は", "actually"],
+        ["[by the wayで]ところで", "by"],
+        ["ところで", "by the way"],
+        ["ラーメン", "ramen"],
+        ["即座の、緊急の、(食べ物が)即席の", "instant"],
+        ["ヌードル、めん", "noodle"],
+        ["金色の、すばらしい", "golden"]
+    ]],
+    ["U1-扉", [
+        ["…を経験する", "experience"]
+    ]],
+    ["U1-1", [
+        ["休日、休暇", "holiday"],
+        ["到着する", "arrive"],
+        ["すぐに、まもなく", "soon"],
+        ["…のあちこちに[で、を]", "around"],
+        ["【方向・行き先】…に、…へ", "for"],
+        ["【運動・方向】…の中へ、…に", "in"],
+        ["去る、出発する", "leave"],
+        ["…を案内する", "show"],
+        ["シンガポール", "Singapore"],
+        ["飛ぶこと、飛行、(飛行機の)便、空の旅", "flight"],
+        ["空港、飛行場", "airport"],
+        ["シーフード", "seafood"],
+        ["またね。", "See you."],
+        ["…するつもりだ", "be going to"]
+    ]],
+    ["U1-2", [
+        ["【単なる未来】…でしょう、…だろう", "will"],
+        ["わくわくした", "excited"],
+        ["第1に、最初に", "first"],
+        ["【意志】…するつもりだ", "will"],
+        ["予約", "reservation"],
+        ["you will", "you'll"],
+        ["I will", "I'll"]
+    ]],
+    ["U1-RT1", [
+        ["[身長・高さを表す名詞のあとに用いて]身長[高さ]が…ある", "tall"],
+        ["findの過去形", "found"],
+        ["…を見つける、発見する", "find"],
+        ["言語、言葉", "language"],
+        ["例、実例", "example"],
+        ["ちがう、異なる", "different"],
+        ["【主題】…について", "of"],
+        ["買い物をする", "shop"],
+        ["例えば", "for example"],
+        ["メートル", "meter"],
+        ["…の重さがある", "weigh"],
+        ["トン", "ton"],
+        ["ドル", "dollar"],
+        ["連絡する、意思の疎通をする", "communicate"],
+        ["中国語", "Chinese"],
+        ["(絵の具でかいた)絵、絵画", "painting"]
+    ]],
+    ["U1-RT2", [
+        ["区域、場所、地域", "area"],
+        ["文化", "culture"],
+        ["【携帯・所有】…を身につけて、…のある", "with"],
+        ["かべ", "wall"],
+        ["驚いた、びっくりした", "surprised"],
+        ["インド", "India"],
+        ["モスク、イスラム教寺院", "mosque"],
+        ["特に、とりわけ", "especially"]
+    ]],
+    ["U2-1", [
+        ["そのように、そう", "so"],
+        ["…するときに", "when"],
+        ["…など", "and so on"],
+        ["…を注文する", "order"],
+        ["トッピング", "topping"],
+        ["いろいろな", "various"],
+        ["(独特な)味、(香りもふくめた)風味", "flavor"],
+        ["しょうゆ", "soy sauce"],
+        ["塩、食塩", "salt"],
+        ["いつか、そのうち", "sometime"]
+    ]],
+    ["U2-2", [
+        ["スピーチ、演説", "speech"],
+        ["【条件・仮定】もし…ならば", "if"],
+        ["【許可】…してもよい", "can"],
+        ["…したい(のですが)", "would love to"],
+        ["(〜に)…を加える、足す", "add"],
+        ["バター", "butter"],
+        ["…をベースにした", "-based", ["based"]]
+    ]],
+    ["U2-RT1", [
+        ["興味を持っている", "interested"],
+        ["(…を)忘れる", "forget"],
+        ["種類", "kind"],
+        ["…だから、…なので", "because"],
+        ["濃い、どろっとした", "thick"],
+        ["早く", "early"],
+        ["…のままでいる", "stay"],
+        ["【道具・手段】…で、…を使って", "with"],
+        ["…に興味がある", "be interested in"],
+        ["…種類の〜", "... kind(s) of ~", ["kinds of", "kind of"]],
+        ["おすすめの", "recommended"],
+        ["製造業者、メーカー", "manufacturer"]
+    ]],
+    ["U2-RT2", [
+        ["外国[へ(から)]の", "foreign"],
+        ["変わる、変化する", "change"],
+        ["…にならって、ちなんで", "after"],
+        ["もう1つ[1人]の", "another"],
+        ["(人などに)…という名前をつける", "name"],
+        ["…出身である、…から来ている", "come from"],
+        ["これが…です。ここに…があります。…をどうぞ。", "Here is [are] ....", ["here are", "here is"]],
+        ["〜にちなんで(人など)を…と名づける", "name ... after ~"],
+        ["(物事・考えなど)を反映する", "reflect"],
+        ["気候", "climate"],
+        ["lifeの複数形", "lives"],
+        ["創造性[力]、独創性[力]", "creativity"],
+        ["シェフ、コック長", "chef"],
+        ["変化、変種", "variation"],
+        ["イタリア", "Italy"],
+        ["…を創造する、つくり出す", "create"],
+        ["ソース", "sauce"],
+        ["旅行者", "traveler"],
+        ["住民、居住者", "resident"]
+    ]],
+    ["RLE2", [
+        ["【許可】…してもよい", "may"],
+        ["…に(〜を)たのむ", "ask"],
+        ["canの過去形。【ていねいな依頼】Could you ...?", "could"],
+        ["…にお願いする", "ask ... a favor"],
+        ["はい、チーズ！", "Say cheese!"],
+        ["…してもよいですか。", "May I ...?"],
+        ["親切な行為", "favor"],
+        ["メニュー", "menu"],
+        ["職業", "career"]
+    ]],
+    ["U3-1", [
+        ["情報", "information"],
+        ["国際的な", "international"],
+        ["自分自身の、独自の", "own"],
+        ["(自動車など)を駐車する", "park"],
+        ["遊ぶ", "play"],
+        ["【不定詞(副詞的)】…するために[目的を表す]", "to"],
+        ["保育園", "nursery school"],
+        ["保育所、託児所", "nursery"],
+        ["メモ、覚え書き", "note"],
+        ["つけ札、下げ札、荷札", "tag"],
+        ["[ふつうchopsticksで](食事用の)はし", "chopstick"],
+        ["(主に子供用の)絵本、図鑑", "picture book"],
+        ["chooseの過去形", "chose"]
+    ]],
+    ["U3-2", [
+        ["…を選ぶ", "choose"],
+        ["【不定詞(副詞的)】…して[原因を表す]", "to"],
+        ["[提案・勧誘]…はどうですか。", "How about ...?"],
+        ["色彩に富んだ", "colorful"],
+        ["例、挿絵、図、イラスト、(図・例などによる)説明", "illustration"]
+    ]],
+    ["U3-RT1", [
+        ["重要な、大切な", "important"],
+        ["光", "light"],
+        ["(…を)始める", "start"],
+        ["【不定詞(形容詞的)】…するための、…すべき", "to"],
+        ["のぼる", "come up"],
+        ["…から出てくる", "come out of"],
+        ["かわいい、きれいな", "pretty"],
+        ["teachの過去形", "taught"],
+        ["(天体の)月", "moon"],
+        ["lieの過去形", "lay"],
+        ["位置する、ある", "lie"],
+        ["(草木の)葉", "leaf"],
+        ["ポンと鳴る音", "pop"],
+        ["ごく小さい", "tiny"],
+        ["イモムシ、毛虫", "caterpillar"],
+        ["西洋ナシ、西洋ナシの木", "pear"],
+        ["西洋スモモ、プラム", "plum"]
+    ]],
+    ["U3-RT2", [
+        ["(…を)学ぶ、習う", "learn"],
+        ["必要な", "necessary"],
+        ["話、物語", "story"],
+        ["難しい、困難な", "difficult"],
+        ["(…を)理解する、わかる", "understand"],
+        ["ほほえむ、微笑する", "smile"],
+        ["うれしい", "glad"],
+        ["【時間】…から", "from"],
+        ["[「It is ... (for +(人))+ to + 動詞の原形」で]((人)にとって)…することは…だ", "it"],
+        ["今、現在", "now"],
+        ["先へ、前へ", "on"],
+        ["はっきりと、大声で", "out"],
+        ["第2に、2番目に", "second"],
+        ["…をありがとう。", "Thank you [Thanks] for ....", ["thanks for"]],
+        ["何度も何度も", "again and again"],
+        ["これからは、今後は", "from now on"],
+        ["(手紙の結びで)敬具", "Sincerely (yours),", ["sincerely"]],
+        ["…を調節する", "adjust"],
+        ["スピード、速度", "speed"],
+        ["文", "sentence"],
+        ["はっきりと", "clearly"],
+        ["(手)をたたく、(人・演技など)に拍手する", "clap"],
+        ["大きな声で", "loud"],
+        ["心から、本気で、誠実に", "sincerely"]
+    ]],
+    ["SA1", [
+        ["簡単に、楽に、すぐに", "easily"],
+        ["理由、根拠", "reason"],
+        ["【性質・特徴】…の", "of"],
+        ["小麦粉", "flour"],
+        ["キャベツ", "cabbage"],
+        ["カリカリした", "crispy"],
+        ["おいしい、味がよい", "tasty"],
+        ["(料理などの)材料", "ingredient"]
+    ]],
+    ["LR1(p.44)", [
+        ["…を調べる、チェックする", "check"],
+        ["しかしながら、けれども", "however"],
+        ["やさしい、簡単な", "easy"],
+        ["(今から)…前に", "ago"],
+        ["…を置く、入れる、つける", "put"],
+        ["tellの過去形", "told"],
+        ["およそ、約、…ごろ", "about"],
+        ["長い間、ずっと", "long"],
+        ["いくらか、多少、少し、数人", "some"],
+        ["…なしで[に]", "without"],
+        ["ずっと前に", "long ago"],
+        ["…のうちいくつか[いく人か]", "some of"],
+        ["時間の計測", "timekeeping"],
+        ["古代の", "ancient"],
+        ["エジプト人", "Egyptian"],
+        ["putの過去形", "put"],
+        ["棒", "stick"]
+    ]],
+    ["LR1(p.45)", [
+        ["線、電線、路線", "line"],
+        ["火、炎", "fire"],
+        ["giveの過去形", "gave"],
+        ["(〜に)…を与える、渡す、もたらす", "give"],
+        ["canの過去形。【能力・可能】…することができた", "could"],
+        ["[little by littleで]少しずつ", "little"],
+        ["ほかの、別の", "other"],
+        ["夜に(は)", "at night"],
+        ["少しずつ", "little by little"],
+        ["影", "shadow"],
+        ["…をはかる", "measure"],
+        ["つぼ、かめ", "pot"],
+        ["穴", "hole"],
+        ["減る、減少する", "decrease"],
+        ["…を燃やす", "burn"],
+        ["ろうそく", "candle"]
+    ]],
+    ["LR1(p.46)", [
+        ["…に動力を供給する、…を動力で動かす", "power"],
+        ["時刻", "hour"],
+        ["重い", "heavy"],
+        ["…を動かす", "move"],
+        ["…を改善する、上達させる", "improve"],
+        ["軽い", "light"],
+        ["beginの過去形", "began"],
+        ["…を始める", "begin"],
+        ["…を(持ち)運ぶ、…を持っていく", "carry"],
+        ["ばね、ぜんまい", "spring"],
+        ["【不定詞(副詞的)】…するのが", "to"],
+        ["…し始める", "begin to"],
+        ["機械の", "mechanical"],
+        ["重いもの、おもり", "weight"],
+        ["ベルや鈴、かね(の音)", "bell"],
+        ["最後には、ようやく", "eventually"]
+    ]],
+    ["LR1(p.47)", [
+        ["結果", "result"],
+        ["…でさえ", "even"],
+        ["考え、アイディア", "idea"],
+        ["偉大な、すぐれた", "great"],
+        ["よくなる、進歩する", "improve"],
+        ["さて、ところで、さあ", "now"],
+        ["…すべき時間である", "it is time to"],
+        ["タイプ、種類", "type"],
+        ["発明、発明品", "invention"],
+        ["努力", "effort"],
+        ["(見たり聞いたりして)…とわかる、…を認識する", "recognize"],
+        ["(科学)技術、テクノロジー", "technology"],
+        ["知恵、英知", "wisdom"]
+    ]],
+    ["U4-1", [
+        ["一員、メンバー", "member"],
+        ["客、泊まり客", "guest"],
+        ["…に従う、…を守る", "follow"],
+        ["規則、ルール", "rule"],
+        ["(…を[に])たずねる、質問する", "ask"],
+        ["…しなければならない", "must"],
+        ["…しなければならない", "have to"],
+        ["…しなくてよい", "don't [doesn't] have to", ["doesn't have to", "don't have to"]],
+        ["ホストファミリー[ホームステイ先の家族]", "host family"],
+        ["ホームステイ", "homestay"],
+        ["忠告、助言", "advice"],
+        ["(招待した客をもてなす)主人(役)", "host"],
+        ["完全な、完璧な、最適な", "perfect"]
+    ]],
+    ["U4-2", [
+        ["【時間】…までに", "by"],
+        ["…を節約する", "save"],
+        ["…を終える", "finish"],
+        ["…してはいけない", "must not"],
+        ["シャワー", "shower"],
+        ["限界、限度、制限", "limit"],
+        ["must not", "mustn't"]
+    ]],
+    ["U4-RT1", [
+        ["何も…ない", "nothing"],
+        ["…すべきである", "should"],
+        ["…を傷つける", "hurt"],
+        ["感情、気持ち", "feeling"],
+        ["…したあとで", "after"],
+        ["[数えられない名詞につけて]多くの、多量の", "much"],
+        ["多量、たくさん", "much"],
+        ["床につく、寝る", "go to bed"],
+        ["年配の", "elderly"],
+        ["夫婦", "couple"],
+        ["居間、リビングルーム", "living room"],
+        ["(浅い)取り皿", "plate"]
+    ]],
+    ["U4-RT2", [
+        ["…に答える", "answer"],
+        ["…を説明する", "explain"],
+        ["feelの過去分詞", "felt"],
+        ["…と感じる、気持ちがする", "feel"],
+        ["(期間、行為などの)終わり、最後", "end"],
+        ["[keep ...ingで]…し続ける", "keep"],
+        ["注意深く", "carefully"],
+        ["feelの過去形", "felt"],
+        ["着く、到着する", "get"],
+        ["近い、近くの", "near"],
+        ["脱いで", "off"],
+        ["別の人[もの]、ほかの人[もの]", "other"],
+        ["(服など)を脱ぐ", "take off"],
+        ["…したい気がする", "feel like ...ing", ["feel like doing"]],
+        ["結局", "in the end"],
+        ["たがいに(に)", "each other"],
+        ["…し続ける", "keep ...ing", ["keep doing"]],
+        ["未来に、将来に", "in the future"],
+        ["…を聞く", "listen to"],
+        ["(場所)に入る", "enter"],
+        ["keepの過去形", "kept"],
+        ["could not", "couldn't"]
+    ]],
+    ["RLE4", [
+        ["[結婚している女性をさして]…さん、先生", "Mrs."],
+        ["祝福の言葉、祈り", "wish"],
+        ["…することができる", "be able to"],
+        ["それでは。[手紙の結びの言葉]", "Best wishes,"],
+        ["貴重な、大切な", "precious"],
+        ["[be able toで]…することができる", "able"]
+    ]],
+    ["U5-1", [
+        ["びん、ボトル", "bottle"],
+        ["…にさわる、ふれる", "touch"],
+        ["製品", "product"],
+        ["【疑問詞 + 不定詞】…すべきか、…したらよいか、…", "to"],
+        ["…する方法、どう…するか", "how to"],
+        ["全ての人々の", "universal"],
+        ["デザイン", "design"],
+        ["博覧会、フェア", "fair"],
+        ["(機械などが)自動式の、機械的な、無意識の", "automatic"],
+        ["調節可能な", "adjustable"],
+        ["公の、公共の", "public"],
+        ["施設、設備", "facility"],
+        ["市役所", "city hall"]
+    ]],
+    ["U5-2", [
+        ["職員、従業員", "staff"],
+        ["[both ... and ~で]…も〜も両方", "both"],
+        ["向こうへ、あちらへ、こちらへ", "over"],
+        ["紙、用紙", "paper"],
+        ["こちらに、こちらでは", "over here"],
+        ["…のおかげで", "thanks to"],
+        ["…を軽くたたく、トントン[コツコツ]たたく", "tap"],
+        ["[複数あつかい]カスタネット", "castanets"],
+        ["左ききの、左きき用の", "left-handed"],
+        ["右ききの、右きき用の", "right-handed"]
+    ]],
+    ["U5-RT1", [
+        ["役に立つ、有用な", "useful"],
+        ["若い、幼い", "young"],
+        ["赤ん坊", "baby"],
+        ["次に、今度は", "next"],
+        ["確信して", "sure"],
+        ["…ということ", "that"],
+        ["[形容詞につけて]…な[の]人々 the elderly お年寄り", "the"],
+        ["今述べたこと、次に述べること", "this"],
+        ["標識、看板、掲示", "sign"],
+        ["スロープ", "ramp"],
+        ["[stairsで]階段", "stair"],
+        ["車いす", "wheelchair"],
+        ["…をひく、ひっぱる", "pull"],
+        ["(旅行者の)手荷物", "baggage"]
+    ]],
+    ["U5-RT2", [
+        ["[the father ofで]…の創始者、生みの親", "father"],
+        ["[年代の10年をまとめて表す場合]the 1970s 1970年代", "the"],
+        ["…にかかわらず", "regardless of"],
+        ["発表、プレゼンテーション", "presentation"],
+        ["アメリカの、アメリカ人の", "American"],
+        ["教授", "professor"],
+        ["子供のころ", "childhood"],
+        ["…を取り除く", "remove"],
+        ["壁、障壁", "barrier"],
+        ["体の不自由な", "disabled"],
+        ["何があっても、とにかく、(困難・忠告などに)おかまいなく", "regardless"],
+        ["(…する)能力、…できること、才能", "ability"],
+        ["立場、境遇、状況、情勢、場面", "situation"],
+        ["…を創立する", "found"],
+        ["(活動などの)中心地、センター", "center"],
+        ["spreadの過去形", "spread"],
+        ["…を広げる、広める", "spread"],
+        ["(…にとって)使いやすい、(…にとって)行きやすい", "accessible"],
+        ["(1970)年代", "(1970)s"]
+    ]],
+    ["U6-1", [
+        ["…よりも", "than"],
+        ["雑学的な知識", "trivia"],
+        ["クイズ", "quiz"],
+        ["(テニス・バレーボールなどの)コート", "court"]
+    ]],
+    ["U6-2", [
+        ["[比較級を作る](〜より)もっと…", "more"],
+        ["[最上級を作る]いちばん…、最も…", "most"],
+        ["答え、返事", "answer"],
+        ["調査", "survey"],
+        ["カーリング", "curling"],
+        ["戦略、作戦、計画、対策", "strategy"],
+        ["腕前、技術", "skill"]
+    ]],
+    ["U6-RT1", [
+        ["そのような、このような", "such"],
+        ["半分、2分の1", "half"],
+        ["[well、very muchの比較級]よりよく、より以上に", "better"],
+        ["…のような", "as"],
+        ["[well、very muchの最上級]最もよく、いちばん(うまく)", "best"],
+        ["…に気がつく、…がわかる", "find"],
+        ["【関連】…については", "for"],
+        ["[many、muchの比較級]もっと多くの", "more"],
+        ["それから、その次に", "then"],
+        ["賛成", "yes"],
+        ["…によれば", "according to"],
+        ["…について言えば", "as for"],
+        ["〜のような…", "... such as ~"],
+        ["最後に、結論として", "in conclusion"],
+        ["…より多くの人[もの、こと]", "more than"],
+        ["グラフ、図表", "graph"],
+        ["[according toで]…によれば", "according"],
+        ["パーセント", "percent"],
+        ["結論、決定、結末、結び", "conclusion"]
+    ]],
+    ["U6-RT2", [
+        ["【比較】〜と同じくらい…[ふつうas ... as 〜の形で用いる]", "as"],
+        ["話題、トピック", "topic"],
+        ["文字", "letter"],
+        ["仕事、職", "work"],
+        ["視線を合わすこと、アイコンタクト", "eye contact"],
+        ["意見、フィードバック", "feedback"],
+        ["話す人、演説者", "speaker"],
+        ["中身、内容", "content"],
+        ["話しぶり", "delivery"],
+        ["はっきりした", "clear"],
+        ["接触", "contact"],
+        ["批評、コメント", "comment"],
+        ["speakの過去形", "spoke"],
+        ["資料、データ", "data"],
+        ["(プレゼンテーション用の)スライド", "slide"]
+    ]],
+    ["RLE6", [
+        ["さようなら", "goodbye"],
+        ["【提案・勧誘】[相手の意思をたずねて]Shall I [we]...?", "shall"],
+        ["(電車など)を乗りかえる", "change"],
+        ["停留所、駅", "stop"],
+        ["(乗り物など)に乗る", "take"],
+        ["どちらの、どの", "which"],
+        ["電車を乗りかえる", "change trains"],
+        ["…に着く、到着する", "get to"],
+        ["方向、方角", "direction"]
+    ]],
+    ["SA2", [
+        ["競技場、(陸上競技の)フィールド", "field"],
+        ["ほとんど", "almost"],
+        ["手紙", "letter"],
+        ["すっかり、完全に", "up"],
+        ["きれいにそうじする", "clean up"],
+        ["人工の、人工的な、人造の", "artificial"],
+        ["芝、芝地", "turf"],
+        ["映像、動画", "video"],
+        ["特有の、独特な、ただ一つの、唯一の", "unique"],
+        ["[belong toで]…に所属する", "belong"]
+    ]],
+    ["LR2(p.84)", [
+        ["かつて、以前、昔", "once"],
+        ["貧しい、かわいそうな", "poor"],
+        ["金持ちの、裕福な", "rich"],
+        ["…を売る", "sell"],
+        ["少しの", "few"],
+        ["彼女自身、自ら", "herself"],
+        ["今にも…しかけていて", "about"],
+        ["気の毒で、かわいそうで", "sorry"],
+        ["コップ1杯(の量)の", "a glass of"],
+        ["少数の、いくらかの", "a few"],
+        ["今にも…しようとしている", "be about to"],
+        ["キャンディー、砂糖菓子", "candy"],
+        ["戸別に、1軒ずつ", "door-to-door"],
+        ["…をかせぐ", "earn"],
+        ["硬貨、コイン", "coin"],
+        ["ノックする、コツコツたたく", "knock"],
+        ["裕福な", "well-off"]
+    ]],
+    ["LR2(p.85)", [
+        ["(代金などを)払う", "pay"],
+        ["はなれて、去って", "away"],
+        ["思いをめぐらす", "wonder"],
+        ["…を望む、…だとよいと思う", "hope"],
+        ["[命令文のあとで]そうすれば", "and"],
+        ["…する前に、…しないうちに", "before"],
+        ["以前に、かつて", "before"],
+        ["[good、wellの比較級]もっとよい、よくなって", "better"],
+        ["[形容詞・副詞の比較級・最上級を強調して]ずっと、ずいぶん", "much"],
+        ["ほほえみ、微笑", "smile"],
+        ["にっこり笑って", "with a smile"],
+        ["順調にやる、元気になる", "do well"],
+        ["ポケット", "pocket"],
+        ["…と答える", "reply"],
+        ["親切、親切な行為", "kindness"]
+    ]],
+    ["LR2(p.86)", [
+        ["(…に)〜をおくる、(人)を行かせる", "send"],
+        ["こわがって", "afraid"],
+        ["内側に、内部に", "inside"],
+        ["[right awayで]すぐに", "away"],
+        ["通りすぎて", "by"],
+        ["完全", "full"],
+        ["年をとった", "old"],
+        ["ちょうど、すぐに", "right"],
+        ["…と書いてある、示している", "say"],
+        ["(時間が)過ぎる、通り過ぎる", "go by"],
+        ["…の前で[に]", "in front of"],
+        ["すぐに", "right away"],
+        ["…するのがこわい", "be afraid to"],
+        ["全部", "in full"],
+        ["here is", "here's"],
+        ["病気で、ぐあい[気分]が悪い", "ill"],
+        ["sendの過去形", "sent"],
+        ["手術", "operation"],
+        ["wakeの過去形", "woke"],
+        ["生きて、生きた状態で", "alive"],
+        ["封筒", "envelope"],
+        ["請求書", "bill"],
+        ["支払い済みの", "paid"]
+    ]],
+    ["U7-1", [
+        ["自然の", "natural"],
+        ["…を決める", "decide"],
+        ["[受け身の形を作る]", "are"],
+        ["…を選ぶ", "select"],
+        ["(文化的な)遺産", "heritage"],
+        ["遺跡", "site"],
+        ["文化の", "cultural"],
+        ["混合した", "mixed"],
+        ["選択", "selection"],
+        ["基準", "standard"],
+        ["一般的な、総合的な、全般的な", "general"],
+        ["会議、評議会", "conference"]
+    ]],
+    ["U7-2", [
+        ["findの過去分詞", "found"],
+        ["[受け身の形を作る]", "is"],
+        ["…より多い", "more than"],
+        ["すばらしい、すてきな", "fantastic"],
+        ["故郷", "hometown"],
+        ["花の", "floral"],
+        ["地方、地域", "region"],
+        ["knowの過去分詞", "known"],
+        ["植物", "plant"],
+        ["(…の)多様性、相違(点)", "diversity"],
+        ["(生物学上の)種[複数形もspecies]", "species"]
+    ]],
+    ["U7-RT1", [
+        ["【動作主】…によって[主に受け身の文で]", "by"],
+        ["…に直面する", "face"],
+        ["【原因・動機】…のため、…で", "of"],
+        ["(…に)なる、変わる", "turn"],
+        ["…を記念して", "in memory of"],
+        ["遠くから", "from far away"],
+        ["…のために", "because of"],
+        ["buildの過去分詞", "built"],
+        ["皇帝", "emperor"],
+        ["妻", "wife"],
+        ["建築、建築学、建築様式", "architecture"],
+        ["…をおおう、包む", "cover"],
+        ["大理石", "marble"],
+        ["宝石", "jewel"],
+        ["原料、材料、(服などの)生地", "material"],
+        ["汚染、汚れ、(汚染による)公害、汚染物質", "pollution"],
+        ["政府", "government"],
+        ["…を守る、保護する", "protect"]
+    ]],
+    ["U7-RT2", [
+        ["seeの過去分詞", "seen"],
+        ["…に[を]のぼる", "climb"],
+        ["[受け身の形を作る]", "be"],
+        ["【材料・要素】…で(作った)、…から(成る)", "of"],
+        ["ますます(多くの)", "more and more"],
+        ["…の量の〜", "a ... amount of ~", ["a amount of"]],
+        ["…を(文化財のリストに)載せる", "list"],
+        ["観光客、旅行者", "tourist"],
+        ["日の出", "sunrise"],
+        ["雲", "cloud"],
+        ["噴火口、(隕石の衝突などによる地面の)穴、(月面の)クレーター", "crater"],
+        ["量、額", "amount"],
+        ["(通ってきた)小道", "trail"],
+        ["最近、近ごろ", "recently"],
+        ["大そうじ", "cleanup"],
+        ["キャンペーン", "campaign"],
+        ["永久に、永遠に", "forever"],
+        ["ふろ場、浴室、浴槽、湯ぶね", "bath"],
+        ["leaveの過去分詞", "left"]
+    ]],
+    ["RLE7", [
+        ["サイズ、寸法", "size"],
+        ["値段", "price"],
+        ["…を選ぶ、…を買う", "take"],
+        ["…未満で", "under"],
+        ["…はいくらですか。", "How much ...?"],
+        ["商品、品物", "goods"],
+        ["中くらいの、Mサイズの", "medium"],
+        ["店員、フロント係", "clerk"],
+        ["客、顧客", "customer"]
+    ]],
+    ["SA3", [
+        ["…を発展させる", "develop"],
+        ["…に反対して", "against"],
+        ["特徴、論点、ポイント", "point"],
+        ["賛成する、意見が一致する", "agree"],
+        ["【支持】…に賛成して", "for"],
+        ["【推量】…かもしれない、(たぶん)…だろう", "may"],
+        ["【賛成】…に賛成して、味方して", "with"],
+        ["…をおそれる", "be afraid of"],
+        ["…のために、…が原因で", "due to"],
+        ["…について心配する[心配になる]", "be [become] concerned about", ["become concerned about"]],
+        ["討論、話し合い", "discussion"],
+        ["chooseの過去分詞", "chosen"],
+        ["観光", "tourism"],
+        ["産業、工業、…業", "industry"],
+        ["増加", "increase"],
+        ["…の原因となる、…をひき起こす", "cause"],
+        ["交通渋滞", "traffic jam"],
+        ["(水・空気など)を汚す、汚染する", "pollute"],
+        ["環境", "environment"],
+        ["それゆえに、したがって、だから", "therefore"],
+        ["…を見直す", "review"],
+        ["価値", "value"],
+        ["…を破壊する", "destroy"],
+        ["(人)をひきつける", "attract"],
+        ["(物事が)可能な、できる", "possible"],
+        ["(人)を心配させる", "concern"],
+        ["罪、犯罪", "crime"],
+        ["[due toで]…のために、…が原因で", "due"],
+        ["…を増やす、増大させる", "increase"]
+    ]],
+    ["LR3(p.104)", [
+        ["中央、真ん中", "middle"],
+        ["…を招待する、招く", "invite"],
+        ["夢", "dream"],
+        ["…を変える", "change"],
+        ["(ある状態)になる", "come"],
+        ["一生、人生", "life"],
+        ["(…に)手紙を書く", "write"],
+        ["…の真ん中に[の]", "in the middle of"],
+        ["自分で、独力で", "for himself"],
+        ["実現する、本当になる", "come true"],
+        ["惑星", "planet"],
+        ["写真", "photograph"],
+        ["大学", "university"],
+        ["ひきつけられる", "attracted"],
+        ["荒野", "wilderness"],
+        ["市長、町長、村長", "mayor"],
+        ["本当の、真実の", "true"]
+    ]],
+    ["LR3(p.105)", [
+        ["…の中で[に、を]、…の間で[に、を]", "among"],
+        ["伝統", "tradition"],
+        ["…を共有する", "share"],
+        ["部分、[part ofで]…の一部", "part"],
+        ["【同格】…という、…の", "of"],
+        ["便利なこと[もの]", "convenience"],
+        ["…を狩る、狩りをする", "hunt"],
+        ["…を集める、…をつむ", "gather"],
+        ["ベリー", "berry"],
+        ["調和して", "harmoniously"],
+        ["understandの過去形", "understood"],
+        ["生きている", "living"],
+        ["becomeの過去形", "became"]
+    ]],
+    ["LR3(p.106)", [
+        ["帰る、戻る", "return"],
+        ["キャンプをする", "camp"],
+        ["ひとりで、ただ…だけ", "alone"],
+        ["終わる", "end"],
+        ["自由な、束縛されない", "free"],
+        ["[lifeを目的語にして]…な人生[生活]を送る", "live"],
+        ["驚き、不思議", "wonder"],
+        ["写真家", "photographer"],
+        ["厳しい", "severe"],
+        ["野生の", "wild"],
+        ["ひとりぼっちの、さびしい", "lonely"],
+        ["自由", "freedom"],
+        ["楽しげな、陽気な", "playful"],
+        ["景色、光景", "scene"],
+        ["突然、急に", "suddenly"],
+        ["…を殺す", "kill"]
+    ]],
+    ["LR3(p.107)", [
+        ["十分な、必要なだけの", "enough"],
+        ["(しだいに)…になる", "grow"],
+        ["…を失う", "lose"],
+        ["島", "island"],
+        ["ゆっくりと、遅く", "slowly"],
+        ["2倍、2度", "twice"],
+        ["地球", "Earth"],
+        ["過去", "past"],
+        ["(…に)〜を手渡す、…を伝える", "pass"],
+        ["【時】…のとき、…するにつれて", "as"],
+        ["未来の、将来の", "future"],
+        ["【質の変化】…に(なる)", "into"],
+        ["方法、やり方", "way"],
+        ["…になる、変わる", "turn into"],
+        ["〜より2倍…", "twice as ... as ~", ["twice as"]],
+        ["…に〜を思い出させる", "remind ... of ~", ["remind of"]],
+        ["…を〜に伝える", "pass on ... to ~", ["pass on to"]],
+        ["氷河", "glacier"],
+        ["姿を消す、消滅する", "disappear"],
+        ["地球温暖化", "global warming"],
+        ["生息地", "habitat"],
+        ["土地", "land"],
+        ["残り、その他", "rest"],
+        ["…に思い出させる、気づかせる", "remind"],
+        ["美しさ、美", "beauty"]
+    ]]
+];
+
+// フラットな単語リストを作成（unit = 単元/パート名）
+const junior2WordBank = [];
+wordData.forEach(([unit, words]) => {
+    words.forEach(w => {
+        junior2WordBank.push({ unit: unit, q: w[0], a: w[1], alt: w[2] || [] });
+    });
+});
+const unitOrder = wordData.map(d => d[0]);
+
+let selectedUnits = []; // 選択された単元/パートのリスト
+
 const DIFFICULTY_SETTINGS = {
     easy: { spawnProbability: 0.50, hpMultiplier: 0.7, itemDropRate: 0.03, name: "EASY" },
     normal: { spawnProbability: 0.35, hpMultiplier: 1.0, itemDropRate: 0.02, name: "NORMAL" },
     hard: { spawnProbability: 0.20, hpMultiplier: 1.5, itemDropRate: 0.01, name: "HARD" }
 };
+
+// 解答の正規化（大文字小文字・記号・「...」「~」「()」「[]」の揺れを吸収）
+function normalizeAnswer(s) {
+    return String(s)
+        .toLowerCase()
+        .replace(/[’‘]/g, "'")
+        .replace(/[()\[\]]/g, "")
+        .replace(/\.\.\.\.|\.\.\.|…|~|〜|[.,?!]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+// 正解として許容する文字列の一覧を作る
+function getAcceptableAnswers(word) {
+    const a = word.a;
+    const list = [
+        a,
+        a.replace(/\s*\[[^\]]*\]/g, ""),   // [ ] の部分を省略
+        a.replace(/\s*\([^)]*\)/g, "")      // ( ) の部分を省略
+    ].concat(word.alt || []);
+    return list.map(normalizeAnswer).filter(x => x.length > 0);
+}
 
 // administrator認証用のパスワードチェック関数
 function verifyAdminPassword() {
@@ -795,10 +1675,17 @@ const homeScreen = document.getElementById("home-screen");
 const gameScreen = document.getElementById("game-screen");
 const wordbookScreen = document.getElementById("wordbook-screen");
 const highscoreScreen = document.getElementById("highscore-screen"); 
+const unitSelectScreen = document.getElementById("unit-select-screen");
 const gameMainContent = document.getElementById("game-main-content");
 const diffSelectModal = document.getElementById("diff-select-modal");
 
 const startGameBtn = document.getElementById("start-game-btn");
+const confirmUnitsBtn = document.getElementById("confirm-units-btn");
+const closeUnitSelectBtn = document.getElementById("close-unit-select-btn");
+const selectAllUnitsBtn = document.getElementById("select-all-units-btn");
+const clearAllUnitsBtn = document.getElementById("clear-all-units-btn");
+const unitCheckboxContainer = document.getElementById("unit-checkbox-container");
+
 const openWordbookBtn = document.getElementById("open-wordbook-btn");
 const closeWordbookBtn = document.getElementById("close-wordbook-btn");
 const openHighscoreBtn = document.getElementById("open-highscore-btn"); 
@@ -845,18 +1732,7 @@ let isWarningActive = false;
 let warningTimer = 0;
 let warningPulseCounter = 0;       
 let lastTurnWarningState = false;
-const quizBank = [
-    { q: "りんご", a: "apple" },
-    { q: "本", a: "book" },
-    { q: "ねこ", a: "cat" },
-    { q: "犬", a: "dog" },
-    { q: "学校", a: "school" },
-    { q: "友達", a: "friend" },
-    { q: "水", a: "water" },
-    { q: "太陽", a: "sun" },
-    { q: "家", a: "house" },
-    { q: "音楽", a: "music" }
-];
+
 let currentQuiz = null;
 let hasAnsweredThisTurn = false; 
 
@@ -917,6 +1793,7 @@ async function saveGameState() {
         bricks: JSON.stringify(bricks),
         items: JSON.stringify(items),
         difficulty: selectedDifficulty,
+        selectedUnits: selectedUnits,
         hasSavedData: true
     };
 
@@ -961,6 +1838,8 @@ async function loadGameState() {
     bricks = typeof data.bricks === "string" ? JSON.parse(data.bricks) : (data.bricks || []);
     items = typeof data.items === "string" ? JSON.parse(data.items) : (data.items || []);
     selectedDifficulty = data.difficulty || "normal";
+    // 旧バージョンのセーブデータにある存在しない単元名は除外する
+    selectedUnits = (data.selectedUnits || []).filter(u => unitOrder.includes(u));
     return true;
 }
 
@@ -1092,8 +1971,78 @@ function escapeHTML(str) {
 
 initRealtimeRankings();
 
+// ゲームスタートボタン：単元・パート選択画面を表示
 startGameBtn.addEventListener("click", () => {
+    buildUnitCheckboxes();
+    homeScreen.style.display = "none";
+    unitSelectScreen.style.display = "block";
+});
+
+function updateUnitConfirmButtonState() {
+    const checkedBoxes = unitCheckboxContainer.querySelectorAll("input[type='checkbox']:checked");
+    const warning = document.getElementById("unit-select-warning");
+    
+    if (checkedBoxes.length === 0) {
+        confirmUnitsBtn.disabled = true;
+        warning.innerText = "※1つ以上選択してください (決定できません)";
+        warning.style.color = "#ff3333";
+    } else {
+        confirmUnitsBtn.disabled = false;
+        warning.innerText = `※${checkedBoxes.length}つの単元・パートが選択されています`;
+        warning.style.color = "#00ffaa";
+    }
+}
+
+function buildUnitCheckboxes() {
+    unitCheckboxContainer.innerHTML = "";
+
+    // 前回の選択のうち、現在も存在するものだけを引き継ぐ（なければ全選択）
+    const validSelected = selectedUnits.filter(u => unitOrder.includes(u));
+
+    unitOrder.forEach(u => {
+        const isChecked = validSelected.length === 0 || validSelected.includes(u);
+        const wordCount = junior2WordBank.filter(w => w.unit === u).length;
+        const label = document.createElement("label");
+        label.className = "unit-checkbox-label";
+        label.innerHTML = `
+            <input type="checkbox" value="${escapeHTML(u)}" ${isChecked ? "checked" : ""}>
+            <span>${escapeHTML(u)}</span>
+            <span class="unit-count">${wordCount}語</span>
+        `;
+        
+        // チェックボックスの状態変更時にボタンの状態を更新
+        const cb = label.querySelector("input");
+        cb.addEventListener("change", updateUnitConfirmButtonState);
+        
+        unitCheckboxContainer.appendChild(label);
+    });
+
+    updateUnitConfirmButtonState();
+}
+
+selectAllUnitsBtn.addEventListener("click", () => {
+    unitCheckboxContainer.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = true);
+    updateUnitConfirmButtonState();
+});
+
+clearAllUnitsBtn.addEventListener("click", () => {
+    unitCheckboxContainer.querySelectorAll("input[type='checkbox']").forEach(cb => cb.checked = false);
+    updateUnitConfirmButtonState();
+});
+
+confirmUnitsBtn.addEventListener("click", async () => {
+    const checkboxes = unitCheckboxContainer.querySelectorAll("input[type='checkbox']:checked");
+    if (checkboxes.length === 0) return; // 安全対策
+
+    selectedUnits = Array.from(checkboxes).map(cb => cb.value);
+
+    unitSelectScreen.style.display = "none";
     diffSelectModal.style.display = "block";
+});
+
+closeUnitSelectBtn.addEventListener("click", () => {
+    unitSelectScreen.style.display = "none";
+    homeScreen.style.display = "block";
 });
 
 async function processStartGame() {
@@ -1144,6 +2093,37 @@ async function processStartGame() {
     gameScreen.style.display = "block";
     initGame();
 }
+
+// 単語帳画面の構築（単元/パートごとにアコーディオン<details>で開閉可能に設定）
+function generateWordbook() {
+    wordListContainer.innerHTML = "";
+
+    unitOrder.forEach(u => {
+        const details = document.createElement("details");
+        details.className = "wordbook-accordion-details";
+
+        const wordsInUnit = junior2WordBank.filter(w => w.unit === u);
+
+        const summary = document.createElement("summary");
+        summary.className = "wordbook-accordion-summary";
+        summary.innerText = `${u}（${wordsInUnit.length}語）`;
+        details.appendChild(summary);
+
+        const content = document.createElement("div");
+        content.className = "wordbook-accordion-content";
+
+        wordsInUnit.forEach(item => {
+            const div = document.createElement("div");
+            div.className = "word-item";
+            div.innerHTML = `<span class="word-q">${escapeHTML(item.q)}</span><span class="word-a">${escapeHTML(item.a)}</span>`;
+            content.appendChild(div);
+        });
+
+        details.appendChild(content);
+        wordListContainer.appendChild(details);
+    });
+}
+generateWordbook();
 
 openWordbookBtn.addEventListener("click", () => {
     homeScreen.style.display = "none";
@@ -1327,17 +2307,6 @@ async function loadGameFromSave() {
     requestAnimationFrame(draw);
 }
 
-function generateWordbook() {
-    wordListContainer.innerHTML = "";
-    quizBank.forEach(item => {
-        const div = document.createElement("div");
-        div.className = "word-item";
-        div.innerHTML = `<span class="word-q">${item.q}</span><span class="word-a">${item.a}</span>`;
-        wordListContainer.appendChild(div);
-    });
-}
-generateWordbook();
-
 canvas.addEventListener("dblclick", () => {
     if(!gameOver && !isBallMoving && quizModal.style.display !== "block") {
         spawnNewRow();
@@ -1348,10 +2317,18 @@ canvas.addEventListener("dblclick", () => {
 quizTriggerBtn.addEventListener("click", () => {
     if (hasAnsweredThisTurn || isBallMoving || gameOver) return;
     
-    const randomIndex = Math.floor(Math.random() * quizBank.length);
-    currentQuiz = quizBank[randomIndex];
+    let availableWords = junior2WordBank;
+    if (selectedUnits && selectedUnits.length > 0) {
+        availableWords = junior2WordBank.filter(w => selectedUnits.includes(w.unit));
+        if (availableWords.length === 0) {
+            availableWords = junior2WordBank;
+        }
+    }
+
+    const randomIndex = Math.floor(Math.random() * availableWords.length);
+    currentQuiz = availableWords[randomIndex];
     
-    quizQuestion.innerText = `「${currentQuiz.q}」を英語で？`;
+    quizQuestion.innerText = `【${currentQuiz.unit}】\n「${currentQuiz.q}」を英語で？`;
     
     quizFormContainer.style.display = "block"; 
     quizInput.value = "";
@@ -1377,8 +2354,10 @@ function checkAnswer() {
     quizTriggerBtn.disabled = true; 
 
     quizFormContainer.style.display = "none";
-    const userAnswer = quizInput.value.trim().toLowerCase();
-    if (userAnswer === currentQuiz.a) {
+    const rawAnswer = quizInput.value.trim();
+    const userAnswer = normalizeAnswer(rawAnswer);
+    const acceptable = getAcceptableAnswers(currentQuiz);
+    if (userAnswer !== "" && acceptable.includes(userAnswer)) {
         quizResult.style.color = "#00ff00";
         quizResult.innerText = "正解！ボール＋1";
         maxBalls++; 
@@ -1386,7 +2365,7 @@ function checkAnswer() {
         setTimeout(closeQuizModal, 800);
     } else {
         quizResult.style.color = "#ff3333";
-        const displayUserAnswer = userAnswer === "" ? "未入力" : userAnswer;
+        const displayUserAnswer = rawAnswer === "" ? "未入力" : rawAnswer;
         quizResult.innerText = `不正解！\nあなたの回答: 「${displayUserAnswer}」\n正解は「${currentQuiz.a}」`;
         setTimeout(closeQuizModal, 3000);
     }
@@ -1816,7 +2795,6 @@ function lerpColor(hexColor1, hexColor2, t) {
 }
 
 function drawBricks() {
-    // ご指定のHP1〜125までの固定色リスト
     const baseColorStops = [
         { hp: 1,   base: "#ffff33", light: "#ffff99", dark: "#999900" }, // 黄
         { hp: 4,   base: "#ff9900", light: "#ffcc99", dark: "#996600" }, // オレンジ
@@ -1829,7 +2807,6 @@ function drawBricks() {
         { hp: 125, base: "#ffd700", light: "#fff5b3", dark: "#b8860b" }  // 金・ゴールド
     ];
 
-    // 125以降の「25刻みで黄から始まるループ用」の基本パレット（黄、オレンジ、赤、ピンク、紫、青、シアン、ライム、金）
     const loopPalette = [
         { base: "#ffff33", light: "#ffff99", dark: "#999900" }, // 黄
         { base: "#ff9900", light: "#ffcc99", dark: "#996600" }, // オレンジ
@@ -1854,7 +2831,6 @@ function drawBricks() {
                 const currentHp = b.hp;
 
                 if (currentHp <= 125) {
-                    // HP 1〜125 は指定された正確な境界と色で補間
                     if (currentHp <= baseColorStops[0].hp) {
                         baseColor = baseColorStops[0].base;
                         lightColor = baseColorStops[0].light;
@@ -1883,7 +2859,6 @@ function drawBricks() {
                         darkColor = lerpColor(startStop.dark, endStop.dark, t);
                     }
                 } else {
-                    // HP 125以降：25刻みで黄からループ
                     let excess = currentHp - 125;
                     let paletteIndex = Math.floor(excess / loopInterval) % loopPalette.length;
                     let nextPaletteIndex = (paletteIndex + 1) % loopPalette.length;
