@@ -553,39 +553,110 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.85);
+            background: rgba(0, 0, 0, 0.88);
+            padding: 16px;
+            box-sizing: border-box;
+            overflow-y: auto;
         }
         
         #gameover-title {
-            font-size: 42px;
+            font-size: 38px;
             font-weight: bold;
             color: #ff3333;
             text-shadow: 0 0 20px rgba(255, 51, 51, 0.8);
-            margin-bottom: 5px;
+            margin-bottom: 4px;
             text-align: center;
             letter-spacing: 2px;
         }
         
         #gameover-score-box {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: bold;
             color: #ffffff;
             text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
-            margin-bottom: 15px;
+            margin-bottom: 6px;
             text-align: center;
         }
         #gameover-score-box span {
             color: #ffff33;
-            font-size: 28px;
+            font-size: 26px;
         }
 
         #save-status-msg {
             color: #00ffaa;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
-            margin-bottom: 20px;
-            min-height: 24px;
+            margin-bottom: 12px;
+            min-height: 20px;
         }
+
+        #gameover-quiz-stats {
+            width: 340px;
+            max-width: 92vw;
+            background: rgba(25, 25, 25, 0.95);
+            border: 1px solid #00ffff;
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 16px;
+            box-sizing: border-box;
+            text-align: left;
+        }
+        #gameover-quiz-stats-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: #00ffff;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #444;
+            margin-bottom: 8px;
+        }
+        #gameover-overall-rate {
+            color: #ffff33;
+            font-family: monospace;
+        }
+        #gameover-quiz-list {
+            max-height: 180px;
+            overflow-y: auto;
+        }
+        .quiz-stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 4px;
+            border-bottom: 1px solid #333;
+            font-size: 13px;
+        }
+        .quiz-stat-item:last-child {
+            border-bottom: none;
+        }
+        .quiz-stat-word {
+            flex: 1;
+            min-width: 0;
+        }
+        .quiz-stat-q {
+            color: #eee;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .quiz-stat-a {
+            color: #00ffaa;
+            font-family: monospace;
+            font-size: 12px;
+        }
+        .quiz-stat-rate {
+            font-family: monospace;
+            font-weight: bold;
+            white-space: nowrap;
+            text-align: right;
+            font-size: 13px;
+        }
+        .rate-high { color: #00ffaa; }
+        .rate-mid { color: #ffff33; }
+        .rate-low { color: #ff5555; }
 
         #gameover-actions {
             width: 220px;
@@ -602,7 +673,7 @@
             font-weight: bold;
             box-shadow: 0 0 15px rgba(255, 51, 51, 0.5);
             width: 100%;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
         }
         .back-menu-layout-btn {
             padding: 10px 20px;
@@ -689,6 +760,14 @@
         <div id="gameover-title">GAME OVER</div>
         <div id="gameover-score-box">YOUR SCORE: <span id="gameover-score">0</span></div>
         <div id="save-status-msg"></div>
+
+        <div id="gameover-quiz-stats">
+            <div id="gameover-quiz-stats-header">
+                <span>出題された問題の正答率</span>
+                <span id="gameover-overall-rate"></span>
+            </div>
+            <div id="gameover-quiz-list"></div>
+        </div>
 
         <div id="gameover-actions">
             <button id="retry-btn" class="retry-layout-btn">もう一度遊ぶ (RETRY)</button>
@@ -1703,6 +1782,8 @@ const gameHighscoreDisplay = document.getElementById("game-highscore");
 const gameDifficultyDisplay = document.getElementById("game-difficulty-display");
 const rankingListContainer = document.getElementById("ranking-list-container");
 const saveStatusMsg = document.getElementById("save-status-msg");
+const gameoverOverallRate = document.getElementById("gameover-overall-rate");
+const gameoverQuizList = document.getElementById("gameover-quiz-list");
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -1735,6 +1816,7 @@ let lastTurnWarningState = false;
 
 let currentQuiz = null;
 let hasAnsweredThisTurn = false; 
+let sessionQuizStats = []; // このゲームで出題された問題ごとの成績 [{ unit, q, a, asked, correct }]
 
 let balls = [];
 const ballRadius = 8;
@@ -1790,6 +1872,7 @@ async function saveGameState() {
         maxBalls: maxBalls,
         totalRowsSpawned: totalRowsSpawned,
         hasAnsweredThisTurn: hasAnsweredThisTurn,
+        sessionQuizStats: sessionQuizStats,
         bricks: JSON.stringify(bricks),
         items: JSON.stringify(items),
         difficulty: selectedDifficulty,
@@ -1835,6 +1918,7 @@ async function loadGameState() {
     maxBalls = data.maxBalls || 1;
     totalRowsSpawned = data.totalRowsSpawned || 1;
     hasAnsweredThisTurn = !!data.hasAnsweredThisTurn;
+    sessionQuizStats = Array.isArray(data.sessionQuizStats) ? data.sessionQuizStats : [];
     bricks = typeof data.bricks === "string" ? JSON.parse(data.bricks) : (data.bricks || []);
     items = typeof data.items === "string" ? JSON.parse(data.items) : (data.items || []);
     selectedDifficulty = data.difficulty || "normal";
@@ -2254,6 +2338,7 @@ function initGame() {
     gameOver = false;
     isBallMoving = false;
     hasAnsweredThisTurn = false;
+    sessionQuizStats = [];
     isWarningActive = false;
     warningTimer = 0;
     warningPulseCounter = 0;
@@ -2347,6 +2432,57 @@ quizInput.addEventListener("keypress", function(e) {
     }
 });
 
+function recordSessionQuizResult(quiz, isCorrect) {
+    let entry = sessionQuizStats.find(
+        item => item.unit === quiz.unit && item.q === quiz.q && item.a === quiz.a
+    );
+    if (!entry) {
+        entry = {
+            unit: quiz.unit,
+            q: quiz.q,
+            a: quiz.a,
+            asked: 0,
+            correct: 0
+        };
+        sessionQuizStats.push(entry);
+    }
+    entry.asked += 1;
+    if (isCorrect) {
+        entry.correct += 1;
+    }
+}
+
+function renderGameOverQuizStats() {
+    gameoverQuizList.innerHTML = "";
+
+    if (!sessionQuizStats || sessionQuizStats.length === 0) {
+        gameoverOverallRate.innerText = "出題なし";
+        gameoverQuizList.innerHTML = `<div style="color:#888; font-size:13px; text-align:center; padding:12px 0;">このゲームでは問題が出題されませんでした</div>`;
+        return;
+    }
+
+    const totalAsked = sessionQuizStats.reduce((sum, item) => sum + item.asked, 0);
+    const totalCorrect = sessionQuizStats.reduce((sum, item) => sum + item.correct, 0);
+    const overallPct = Math.round((totalCorrect / totalAsked) * 100);
+    gameoverOverallRate.innerText = `全体 ${totalCorrect}/${totalAsked} (${overallPct}%)`;
+
+    sessionQuizStats.forEach(item => {
+        const pct = Math.round((item.correct / item.asked) * 100);
+        const rateClass = pct >= 80 ? "rate-high" : (pct >= 50 ? "rate-mid" : "rate-low");
+
+        const row = document.createElement("div");
+        row.className = "quiz-stat-item";
+        row.innerHTML = `
+            <div class="quiz-stat-word">
+                <div class="quiz-stat-q" title="${escapeHTML(item.q)}">[${escapeHTML(item.unit)}] ${escapeHTML(item.q)}</div>
+                <div class="quiz-stat-a">${escapeHTML(item.a)}</div>
+            </div>
+            <div class="quiz-stat-rate ${rateClass}">${item.correct}/${item.asked} (${pct}%)</div>
+        `;
+        gameoverQuizList.appendChild(row);
+    });
+}
+
 function checkAnswer() {
     if (hasAnsweredThisTurn || !currentQuiz) return;
 
@@ -2357,7 +2493,11 @@ function checkAnswer() {
     const rawAnswer = quizInput.value.trim();
     const userAnswer = normalizeAnswer(rawAnswer);
     const acceptable = getAcceptableAnswers(currentQuiz);
-    if (userAnswer !== "" && acceptable.includes(userAnswer)) {
+    const isCorrect = userAnswer !== "" && acceptable.includes(userAnswer);
+
+    recordSessionQuizResult(currentQuiz, isCorrect);
+
+    if (isCorrect) {
         quizResult.style.color = "#00ff00";
         quizResult.innerText = "正解！ボール＋1";
         maxBalls++; 
@@ -2497,6 +2637,7 @@ function spawnNewRow() {
 async function triggerGameOver() {
     gameOver = true;
     document.getElementById("gameover-score").innerText = score;
+    renderGameOverQuizStats();
     gameMainContent.classList.add("blur-active");
     gameoverOverlay.style.display = "flex";
     quizTriggerBtn.disabled = true;
