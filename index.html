@@ -799,6 +799,7 @@
                 <ul class="howto-text">
                     <li>発射前に「ボール ＋1」ボタンを押すと中2英単語クイズが出題されます。</li>
                     <li>正解すると持ちボールが1個増えて有利になります（1ターンに1回まで）。</li>
+                    <li>5問連続で正解するたびにボーナスとして「+1アイテム」が落下します。</li>
                     <li>ブロック破壊時に確率で落ちてくる「+1アイテム」を取得してもボールが増えます。</li>
                 </ul>
             </div>
@@ -890,7 +891,7 @@
                 <div>[<span id="game-difficulty-display">NORMAL</span>]</div>
                 MY BEST: <span id="game-highscore">0</span>
             </div>
-            <div id="info">SCORE: <span id="score">0</span><br>BALLS: <span id="ballCount">1</span></div>
+            <div id="info">SCORE: <span id="score">0</span><br>BALLS: <span id="ballCount">1</span> / STREAK: <span id="streakCount">0</span></div>
             <div class="action-btn-group">
                 <button id="quiz-trigger-btn">ボール ＋1</button>
                 <button id="giveup-btn">ゲーム終了</button>
@@ -1901,6 +1902,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 const scoreDisplay = document.getElementById("score");
 const ballCountDisplay = document.getElementById("ballCount");
+const streakCountDisplay = document.getElementById("streakCount");
 const speedSlider = document.getElementById("speedSlider");
 const speedValue = document.getElementById("speedValue");
 const retryBtn = document.getElementById("retry-btn");
@@ -1920,6 +1922,7 @@ let gameOver = false;
 let isBallMoving = false; 
 let maxBalls = 1; 
 let totalRowsSpawned = 1; 
+let consecutiveCorrectCount = 0; // 連続正解数
 
 let isWarningActive = false;
 let warningTimer = 0;
@@ -1994,6 +1997,7 @@ async function saveGameState() {
         score: score,
         maxBalls: maxBalls,
         totalRowsSpawned: totalRowsSpawned,
+        consecutiveCorrectCount: consecutiveCorrectCount,
         hasAnsweredThisTurn: hasAnsweredThisTurn,
         sessionQuizStats: sessionQuizStats,
         bricks: JSON.stringify(bricks),
@@ -2040,6 +2044,7 @@ async function loadGameState() {
     score = data.score || 0;
     maxBalls = data.maxBalls || 1;
     totalRowsSpawned = data.totalRowsSpawned || 1;
+    consecutiveCorrectCount = data.consecutiveCorrectCount || 0;
     hasAnsweredThisTurn = !!data.hasAnsweredThisTurn;
     sessionQuizStats = Array.isArray(data.sessionQuizStats) ? data.sessionQuizStats : [];
     bricks = typeof data.bricks === "string" ? JSON.parse(data.bricks) : (data.bricks || []);
@@ -2458,6 +2463,7 @@ function initGame() {
     score = 0;
     maxBalls = 1;
     totalRowsSpawned = 1;
+    consecutiveCorrectCount = 0;
     gameOver = false;
     isBallMoving = false;
     hasAnsweredThisTurn = false;
@@ -2472,6 +2478,7 @@ function initGame() {
     updateRankingData();
     scoreDisplay.innerText = score;
     ballCountDisplay.innerText = maxBalls;
+    streakCountDisplay.innerText = consecutiveCorrectCount;
     gameoverOverlay.style.display = "none";
     gameMainContent.classList.remove("blur-active");
     quizTriggerBtn.disabled = false;
@@ -2505,6 +2512,7 @@ async function loadGameFromSave() {
     updateRankingData();
     scoreDisplay.innerText = score;
     ballCountDisplay.innerText = maxBalls;
+    streakCountDisplay.innerText = consecutiveCorrectCount;
     gameoverOverlay.style.display = "none";
     gameMainContent.classList.remove("blur-active");
     quizTriggerBtn.disabled = hasAnsweredThisTurn;
@@ -2606,6 +2614,16 @@ function renderGameOverQuizStats() {
     });
 }
 
+function spawnBonusStreakItem() {
+    const margin = itemRadius + 16;
+    const dropX = margin + Math.random() * (canvas.width - margin * 2);
+    items.push({
+        x: dropX,
+        y: itemRadius + 4,
+        active: true
+    });
+}
+
 function checkAnswer() {
     if (hasAnsweredThisTurn || !currentQuiz) return;
 
@@ -2621,12 +2639,23 @@ function checkAnswer() {
     recordSessionQuizResult(currentQuiz, isCorrect);
 
     if (isCorrect) {
-        quizResult.style.color = "#00ff00";
-        quizResult.innerText = "正解！ボール＋1";
+        consecutiveCorrectCount++;
+        streakCountDisplay.innerText = consecutiveCorrectCount;
         maxBalls++; 
         ballCountDisplay.innerText = maxBalls;
-        setTimeout(closeQuizModal, 800);
+
+        quizResult.style.color = "#00ff00";
+        if (consecutiveCorrectCount % 5 === 0) {
+            spawnBonusStreakItem();
+            quizResult.innerText = `正解！ボール＋1\n★${consecutiveCorrectCount}問連続正解！アイテム出現！★`;
+            setTimeout(closeQuizModal, 1400);
+        } else {
+            quizResult.innerText = `正解！ボール＋1（${consecutiveCorrectCount}問連続正解）`;
+            setTimeout(closeQuizModal, 800);
+        }
     } else {
+        consecutiveCorrectCount = 0;
+        streakCountDisplay.innerText = consecutiveCorrectCount;
         quizResult.style.color = "#ff3333";
         const displayUserAnswer = rawAnswer === "" ? "未入力" : rawAnswer;
         quizResult.innerText = `不正解！\nあなたの回答: 「${displayUserAnswer}」\n正解は「${currentQuiz.a}」`;
