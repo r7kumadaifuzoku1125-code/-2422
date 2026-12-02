@@ -24,7 +24,7 @@
             text-align: center;
             margin-top: 40px;
         }
-        #game-screen, #wordbook-screen, #highscore-screen, #unit-select-screen {
+        #game-screen, #howto-screen, #wordbook-screen, #highscore-screen, #unit-select-screen {
             display: none;
             position: relative;
         }
@@ -113,6 +113,51 @@
             border-radius: 20px;
             text-align: center;
             box-sizing: border-box;
+        }
+
+        /* 遊び方説明画面用のスタイル */
+        .howto-border {
+            background: rgba(25, 25, 25, 0.95);
+            border: 2px solid #ff9900;
+            box-shadow: 0 0 30px rgba(255, 153, 0, 0.2);
+        }
+        .howto-title {
+            font-size: 20px;
+            margin-bottom: 15px;
+            color: #ff9900;
+            font-weight: bold;
+        }
+        .howto-content {
+            max-height: 380px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid #444;
+            background: #1a1a1a;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #ddd;
+        }
+        .howto-section {
+            margin-bottom: 14px;
+        }
+        .howto-section:last-child {
+            margin-bottom: 0;
+        }
+        .howto-heading {
+            color: #00ffaa;
+            font-weight: bold;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+        .howto-text {
+            margin: 0;
+            padding-left: 15px;
+        }
+        .howto-text li {
+            margin-bottom: 4px;
         }
         
         .wordbook-border {
@@ -496,6 +541,11 @@
             color: #111;
             border: none;
         }
+        .btn-howto {
+            background: linear-gradient(135deg, #ffaa00, #cc7700);
+            color: #111;
+            border: none;
+        }
         .btn-wordbook {
             background: linear-gradient(135deg, #00ffff, #0088cc);
             color: #111;
@@ -698,10 +748,44 @@
         <div class="menu-subtitle">中2英単語 & ブロック崩し</div>
 
         <button class="menu-btn btn-start" id="start-game-btn">ゲームスタート</button>
+        <button class="menu-btn btn-howto" id="open-howto-btn">遊び方を見る</button>
         <button class="menu-btn btn-wordbook" id="open-wordbook-btn">単語帳を見る</button>
         <button class="menu-btn btn-highscore" id="open-highscore-btn">ランキングを見る</button>
         <button class="menu-btn btn-admin" id="admin-delete-btn">管理画面 (アカウント管理)</button>
         <button class="menu-btn btn-change-name-bottom" id="change-name-btn">名前を変更する</button>
+    </div>
+</div>
+
+<!-- 遊び方説明画面 -->
+<div id="howto-screen">
+    <div class="sub-screen-container howto-border">
+        <div class="howto-title">遊び方・ルール</div>
+        <div class="howto-content">
+            <div class="howto-section">
+                <div class="howto-heading">1. 基本ルール</div>
+                <ul class="howto-text">
+                    <li>画面をスワイプ（ドラッグ）して狙いを定め、指を離すとボールが発射されます。</li>
+                    <li>ボールがすべて下に落ちると、上から新しいブロックが1段追加されます。</li>
+                    <li>ブロックが一番下のデッドラインを超えるとゲームオーバーになります。</li>
+                </ul>
+            </div>
+            <div class="howto-section">
+                <div class="howto-heading">2. 英単語クイズでボール追加</div>
+                <ul class="howto-text">
+                    <li>発射前に「ボール ＋1」ボタンを押すと中2英単語クイズが出題されます。</li>
+                    <li>正解すると持ちボールが1個増えて有利になります（1ターンに1回まで）。</li>
+                    <li>ブロック破壊時に確率で落ちてくる「+1アイテム」を取得してもボールが増えます。</li>
+                </ul>
+            </div>
+            <div class="howto-section">
+                <div class="howto-heading">3. セーブ機能と難易度</div>
+                <ul class="howto-text">
+                    <li>難易度は EASY / NORMAL / HARD から選択できます。</li>
+                    <li>プレイ状況は自動でクラウドおよびローカルにセーブされ、続きから再開可能です。</li>
+                </ul>
+            </div>
+        </div>
+        <button class="menu-btn btn-back" id="close-howto-btn">メニューに戻る</button>
     </div>
 </div>
 
@@ -1752,6 +1836,7 @@ document.getElementById("change-name-btn").addEventListener("click", () => {
 
 const homeScreen = document.getElementById("home-screen");
 const gameScreen = document.getElementById("game-screen");
+const howtoScreen = document.getElementById("howto-screen");
 const wordbookScreen = document.getElementById("wordbook-screen");
 const highscoreScreen = document.getElementById("highscore-screen"); 
 const unitSelectScreen = document.getElementById("unit-select-screen");
@@ -1759,6 +1844,8 @@ const gameMainContent = document.getElementById("game-main-content");
 const diffSelectModal = document.getElementById("diff-select-modal");
 
 const startGameBtn = document.getElementById("start-game-btn");
+const openHowtoBtn = document.getElementById("open-howto-btn");
+const closeHowtoBtn = document.getElementById("close-howto-btn");
 const confirmUnitsBtn = document.getElementById("confirm-units-btn");
 const closeUnitSelectBtn = document.getElementById("close-unit-select-btn");
 const selectAllUnitsBtn = document.getElementById("select-all-units-btn");
@@ -1839,6 +1926,17 @@ const warningRedLineY = warningLineRow * (brickSize + brickPadding) - brickPaddi
 const gameoverDeadlineY = gameOverRow * (brickSize + brickPadding) - brickPadding; 
 
 let bricks = [];
+
+// 遊び方画面の開閉イベント
+openHowtoBtn.addEventListener("click", () => {
+    homeScreen.style.display = "none";
+    howtoScreen.style.display = "block";
+});
+
+closeHowtoBtn.addEventListener("click", () => {
+    howtoScreen.style.display = "none";
+    homeScreen.style.display = "block";
+});
 
 document.querySelectorAll(".tab-btn").forEach(btn => {
     btn.addEventListener("click", (e) => {
